@@ -4,6 +4,9 @@ import { Modal, Button, Form } from "react-bootstrap";
 import "./PageA.css";
 import Header from "./Header";
 
+// Set your backend API base URL here
+const API_BASE_URL = "https://flaskbackend-try2-production.up.railway.app";
+
 function PageA() {
   const [products, setProducts] = useState([]);
   const [showForm, setShowForm] = useState(false);
@@ -16,42 +19,34 @@ function PageA() {
   const [brand, setBrand] = useState("");
   const [color, setColor] = useState("");
 
-
-useEffect(() => {
-  const fetchProducts = async () => {
-    const email = localStorage.getItem("userEmail");
-    if (!email) {
-      alert("No user email found. Please log in again!");
-      return;
-    }
-    try {
-      const res = await axios.get("https://flaskbackend-try2-production.up.railway.app/filter_products", {
-        params: { email }
-      });
-      if (res.data && res.data.products) {
-        setProducts(res.data.products);
-      } else {
-        setProducts([]);
+  useEffect(() => {
+    const fetchProducts = async () => {
+      const email = localStorage.getItem("userEmail");
+      if (!email) {
+        alert("No user email found. Please log in again!");
+        return;
       }
-    } catch (err) {
-      console.error("Error fetching products:", err);
-      alert("Failed to fetch products");
-    }
-  };
-
-  fetchProducts();
-}, []);
- 
+      try {
+        const res = await axios.get(`${API_BASE_URL}/filter_products`, {
+          params: { email },
+        });
+        if (res.data && res.data.products) {
+          setProducts(res.data.products);
+        } else {
+          setProducts([]);
+        }
+      } catch (err) {
+        console.error("Error fetching products:", err);
+        alert("Failed to fetch products");
+      }
+    };
+    fetchProducts();
+  }, []);
 
   // Add new product
   const handleAddProduct = async () => {
     if (!name || !details || !image) {
       alert("Fill all fields!");
-      return;
-    }
-    const user = JSON.parse(localStorage.getItem("user"));
-    if (!user) {
-      alert("You must be logged in!");
       return;
     }
     const sellerEmail = localStorage.getItem("userEmail");
@@ -64,7 +59,7 @@ useEffect(() => {
     formData.append("name", name);
     formData.append("details", details);
     formData.append("seller_id", sellerEmail);
-    formData.append("image", image); // file object
+    formData.append("image", image);
     formData.append("price", price);
     formData.append("category", category);
     formData.append("stock", stock);
@@ -72,12 +67,14 @@ useEffect(() => {
     formData.append("color", color);
 
     try {
-      const res = await axios.post(" https://flaskbackend-try2-production.up.railway.app/products", formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+      // NOTE: Fixed endpoint typo: removed space before URL!
+      const res = await axios.post(`${API_BASE_URL}/products`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
       });
 
+      // Backend returns ALL products; but also add the most recent!
       if (res.data && res.data.product) {
-        setProducts(prevProducts => [...prevProducts, res.data.product]);
+        setProducts(res.data.product); // Replace with full updated array
       }
       setShowForm(false);
       setName("");
@@ -95,24 +92,31 @@ useEffect(() => {
     }
   };
 
-   return (
+  return (
     <div className="pageA-wrapper">
       <Header />
-      <br></br>
-      <br></br>
+      <br />
+      <br />
       <h2>My Product Listing</h2>
-      <br></br>
+      <br />
       <div className="product-grid">
         {products.map((p, idx) => (
           <div className="product-card" key={idx}>
-            {/* CHANGED: Use proper backend image URL */}
-            <img src={`https://flaskbackend-try2-production.up.railway.app${p.image}`} alt={p.name} />
+            {/* Use correct image path from backend */}
+            <img
+              src={p.image?.startsWith("/static")
+                ? `${API_BASE_URL}${p.image}`
+                : p.image}
+              alt={p.name}
+            />
             <h3>{p.name}</h3>
             <p>{p.details}</p>
           </div>
         ))}
       </div>
-      <button className="add-button" onClick={() => setShowForm(true)}>+</button>
+      <button className="add-button" onClick={() => setShowForm(true)}>
+        +
+      </button>
       <Modal show={showForm} onHide={() => setShowForm(false)}>
         <Modal.Header closeButton>
           <Modal.Title>Add New Product</Modal.Title>
@@ -135,7 +139,6 @@ useEffect(() => {
                 onChange={e => setDetails(e.target.value)}
               />
             </Form.Group>
-            {/* CHANGED: File upload input */}
             <Form.Group className="mb-3">
               <Form.Label>Product Image</Form.Label>
               <Form.Control
@@ -144,52 +147,56 @@ useEffect(() => {
               />
             </Form.Group>
             <Form.Group className="mb-3">
-            <Form.Label>Product Price (₹)</Form.Label>
-            <Form.Control
-              type="number"
-              value={price}
-              onChange={e => setPrice(e.target.value)}
-              min="0"
-            />
-          </Form.Group>
-          <Form.Group className="mb-3">
-            <Form.Label>Category</Form.Label>
-            <Form.Control
-              type="text"
-              value={category}
-              onChange={e => setCategory(e.target.value)}
-            />
-          </Form.Group>
-          <Form.Group className="mb-3">
-            <Form.Label>Stock</Form.Label>
-            <Form.Control
-              type="number"
-              value={stock}
-              onChange={e => setStock(e.target.value)}
-              min="0"
-            />
-          </Form.Group>
-          <Form.Group className="mb-3">
-            <Form.Label>Brand</Form.Label>
-            <Form.Control
-              type="text"
-              value={brand}
-              onChange={e => setBrand(e.target.value)}
-            />
-          </Form.Group>
-          <Form.Group className="mb-3">
-            <Form.Label>Color</Form.Label>
-            <Form.Control
-              type="text"
-              value={color}
-              onChange={e => setColor(e.target.value)}
-            />
-          </Form.Group>
+              <Form.Label>Product Price (₹)</Form.Label>
+              <Form.Control
+                type="number"
+                value={price}
+                onChange={e => setPrice(e.target.value)}
+                min="0"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Category</Form.Label>
+              <Form.Control
+                type="text"
+                value={category}
+                onChange={e => setCategory(e.target.value)}
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Stock</Form.Label>
+              <Form.Control
+                type="number"
+                value={stock}
+                onChange={e => setStock(e.target.value)}
+                min="0"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Brand</Form.Label>
+              <Form.Control
+                type="text"
+                value={brand}
+                onChange={e => setBrand(e.target.value)}
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Color</Form.Label>
+              <Form.Control
+                type="text"
+                value={color}
+                onChange={e => setColor(e.target.value)}
+              />
+            </Form.Group>
           </Form>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowForm(false)}>Close</Button>
-          <Button variant="primary" onClick={handleAddProduct}>Add Product</Button>
+          <Button variant="secondary" onClick={() => setShowForm(false)}>
+            Close
+          </Button>
+          <Button variant="primary" onClick={handleAddProduct}>
+            Add Product
+          </Button>
         </Modal.Footer>
       </Modal>
     </div>

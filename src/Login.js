@@ -5,17 +5,17 @@ import { UserContext } from "./App";
 import "./Login.css";
 import { Link } from "react-router-dom";
 
+// Set your backend API base URL here (for easy reuse)
+const API_BASE_URL = "https://flaskbackend-try2-production.up.railway.app";
 
 function Login() {
   const { user, setUser } = useContext(UserContext);
   const navigate = useNavigate();
 
-  // if user already exists (e.g. after refresh) immediately go to sales page
-  useEffect( () => {
-
+  // If user already exists (e.g. after refresh) immediately go to sales page
+  useEffect(() => {
     if (user) navigate("/sales_inventory", { replace: true });
-
-  }, [user, navigate] );
+  }, [user, navigate]);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,10 +33,11 @@ function Login() {
     }
 
     try {
-      const response = await fetch("https://flaskbackend-try2-production.up.railway.app/login", {
+      // Log the API endpoint used for further debugging
+      console.log("Logging in via:", `${API_BASE_URL}/login`);
+      const response = await fetch(`${API_BASE_URL}/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // adapt keys to match your backend API
         body: JSON.stringify({ user_name: email, password }),
       });
 
@@ -46,7 +47,6 @@ function Login() {
       try {
         data = text ? JSON.parse(text) : {};
       } catch (parseErr) {
-        // not JSON
         throw new Error("Invalid server response");
       }
 
@@ -55,10 +55,9 @@ function Login() {
         return;
       }
 
-      // backend must return something like { status: "OK", user: { ... } }
+      // backend must return { status: "OK", ... }
       if (data.status === "OK") {
         const userData = { email, ...(data.user || {}) };
-        // save in context + localStorage
         setUser(userData);
         localStorage.setItem("user", JSON.stringify(userData));
         localStorage.setItem("userEmail", userData.email);
@@ -88,9 +87,7 @@ function Login() {
               onChange={(e) => setEmail(e.target.value)}
             />
           </Form.Group>
-
           <br />
-
           <Form.Group controlId="formPassword" className="form-row align-end mt-3">
             <Form.Label>Password</Form.Label>
             <Form.Control
@@ -100,20 +97,16 @@ function Login() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </Form.Group>
-
           <br />
-
           <div className="button-center-wrapper">
             <Button variant="primary" type="submit">
               Login
             </Button>
           </div>
         </Form>
-
         <p className="link">
-            Don't have an account? <Link to="/signup">Sign up</Link>
+          Don't have an account? <Link to="/signup">Sign up</Link>
         </p>
-
       </div>
     </div>
   );

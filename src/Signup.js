@@ -2,6 +2,9 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import "./Signup.css";
 
+// Backend base URL for consistency
+const API_BASE_URL = "https://flaskbackend-try2-production.up.railway.app";
+
 export default function Signup() {
   const [form, setForm] = useState({
     firstName: "",
@@ -23,17 +26,21 @@ export default function Signup() {
       first_name: form.firstName,
       last_name: form.lastName
     };
-    const res = await fetch("https://flaskbackend-try2-production.up.railway.app/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    if (data.login_name) {
-      alert("Account created for: " + data.login_name);
-      // Optionally redirect to login here
-    } else {
-      alert("Error: " + (data.error || "Unknown registration error"));
+    try {
+      const res = await fetch(`${API_BASE_URL}/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.login_name) {
+        alert("Account created for: " + data.login_name);
+        // Optionally navigate("/login"); here if using react-router
+      } else {
+        alert("Error: " + (data.error || "Unknown registration error"));
+      }
+    } catch (err) {
+      alert("Network/server error: " + (err.message || err));
     }
   }
 

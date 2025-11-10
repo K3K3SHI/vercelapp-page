@@ -1,39 +1,48 @@
 import React, { useState } from "react";
 import { useCart } from "./cartContext";
 import Header from "./Header";
-import StripeCheckout from "./StripeCheckout"; // No curly braces!
+import StripeCheckout from "./StripeCheckout";
+
+// Define your backend API base URL
+const API_BASE_URL = "https://flaskbackend-try2-production.up.railway.app";
 
 function CheckoutPage() {
   const { cart, clearCart } = useCart();
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
-  const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const [orderComplete, setOrderComplete] = useState(false);
   const [error, setError] = useState("");
   const [showPayment, setShowPayment] = useState(false);
 
+  const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
   async function handlePlaceOrderAfterPayment() {
-    const user = localStorage.getItem("userEmail"); // or adjust as per your user logic
+    const user = localStorage.getItem("userEmail");
     if (!user) {
       setError("You must be logged in.");
       return;
     }
-    const response = await fetch("https://flask-backend-production-ada1.up.railway.app/orders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        user_id: user,
-        address,
-        items: cart,
-        total_price: total
-      })
-    });
-    if (response.ok) {
-      setOrderComplete(true);
-      clearCart();
-    } else {
-      const resData = await response.json();
-      setError(resData?.error || "Order failed.");
+    try {
+      console.log("Placing order to:", `${API_BASE_URL}/orders`);
+      const response = await fetch(`${API_BASE_URL}/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user,
+          address,
+          items: cart,
+          total_price: total
+        })
+      });
+      if (response.ok) {
+        setOrderComplete(true);
+        clearCart();
+      } else {
+        const resData = await response.json();
+        setError(resData?.error || "Order failed.");
+      }
+    } catch (err) {
+      setError("Network/server error: " + (err.message || err));
     }
   }
 
@@ -50,7 +59,7 @@ function CheckoutPage() {
   return (
     <div style={{ maxWidth: 500, margin: "40px auto", padding: 24 }}>
       <Header />
-      <br/>
+      <br />
       <h2>Checkout</h2>
       {error && <div style={{ color: "red", marginBottom: 12 }}>{error}</div>}
       {!showPayment ? (

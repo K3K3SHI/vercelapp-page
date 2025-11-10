@@ -4,13 +4,16 @@ import "./ProductDetails.css";
 import { useCart } from "./cartContext";
 import Header from "./Header";
 
+// Set backend base URL
+const API_BASE_URL = "https://flaskbackend-try2-production.up.railway.app";
+
 function ProductDetail() {
   const { id } = useParams();
   const [product, setProduct] = useState(null);
   const { addToCart } = useCart();
 
   useEffect(() => {
-    fetch(`https://flaskbackend-try2-production.up.railway.app/product/${id}`)
+    fetch(`${API_BASE_URL}/product/${id}`)
       .then(res => res.json())
       .then(data => setProduct(data.product))
       .catch(err => console.error("Error fetching product:", err));
@@ -25,13 +28,18 @@ function ProductDetail() {
     );
   }
 
+  // Only prefix image URL if it's a relative path
+  const productImageURL = product.image?.startsWith("/static")
+    ? `${API_BASE_URL}${product.image}`
+    : product.image;
+
   return (
     <div className="product-detail-container">
-      <Header></Header>
+      <Header />
       <div className="product-detail-card">
         <div className="product-image-section">
           <img
-            src={`https://flaskbackend-try2-production.up.railway.app${product.image}`}
+            src={productImageURL}
             alt={product.name}
             className="product-image-large"
           />
@@ -45,7 +53,9 @@ function ProductDetail() {
             <span className="product-brand">Brand: {product.brand}</span>
             <span className="product-color">Color: {product.color}</span>
             <span className="product-stock">Stock: {product.stock}</span>
-            <span className="product-seller">Sold by: {product.seller_id || "Unknown seller"}</span>
+            <span className="product-seller">
+              Sold by: {product.seller_id || "Unknown seller"}
+            </span>
           </div>
           <div className="product-actions">
             <button
